@@ -8,133 +8,345 @@
 <script src="/vendor/chart.umd.min.js"></script>
 </head>
 <body>
-<header>
-  <h1>Solana Launch Survival &amp; Liquidity Intelligence</h1>
-  <p class="sub">Which Solana launches keep their liquidity — and which fade? Analysis based on daily snapshots + CoinGecko/GeckoTerminal data (free, public).</p>
-  <p class="meta" id="meta">Loading…</p>
-</header>
-
-<main>
-  <!-- Lead narrative: what the numbers mean -->
-  <section>
-    <h2>What these numbers mean</h2>
-    <p id="leadInsight" class="insight">Loading analysis…</p>
-  </section>
-
-  <section id="overview" class="cards"></section>
-  <p class="hint">Summary sources: CoinGecko (SOL &amp; BTC prices); the rest GeckoTerminal (on-chain data).</p>
-
-  <section>
-    <h2>Current liquidity prevalence by token age</h2>
-    <p class="hint">Source: GeckoTerminal (on-chain data) — local daily snapshot.</p>
-    <p class="hint">Not a “survival rate” over time — this is <b>today’s prevalence</b>: of tokens already aged ≥d days, what share <i>currently</i> has real liquidity (≥ $1,000) or is healthy (≥ $10,000). Tokens in older age groups are <i>different</i> tokens, not the same cohort followed over time.</p>
-    <div class="charts"><div><canvas id="decayChart" height="140"></canvas></div></div>
-    <table id="decayTable"><thead><tr><th>Token age</th><th class="num">n</th><th class="num">Real liquidity ≥ $1,000</th><th class="num">Healthy ≥ $10,000</th><th class="num">Median reserve</th></tr></thead><tbody></tbody></table>
-    <p class="hint" id="decayNote"></p>
-  </section>
-
-  <section>
-    <h2>Liquidity tier distribution (tokens)</h2>
-    <p class="hint">Source: GeckoTerminal (on-chain data) — local daily snapshot.</p>
-    <p class="hint">T0 &lt; $100 (negligible) · T1 $100–999 (very thin) · T2 $1,000–9,999 (low) · T3 $10,000–99,999 (medium) · T4 ≥ $100,000 (deep). Token reserve = the sum of all its pools’ reserves (a migrated bonding-curve pool is not double-counted).</p>
-    <div class="charts"><div><canvas id="tierChart" height="120"></canvas></div></div>
-    <table id="tierTable"><thead><tr><th>Tier</th><th class="num">Token</th><th class="num">Pool</th></tr></thead><tbody></tbody></table>
-  </section>
-
-  <section>
-    <h2>Cohort comparison (DEX × age)</h2>
-    <p class="hint">Source: GeckoTerminal (on-chain data) — local daily snapshot.</p>
-    <p class="hint">Differences are only reported when the 95% confidence intervals (Wilson) do <b>not overlap</b>. n &lt; 20: the rate is not reported (raw counts only). “No detected difference” does not mean “the same” — the sample may be too small. Every token belongs to exactly one DEX group — the DEX of its earliest pool (the launch DEX); a migrated token stays in its origin group.</p>
-    <table id="cohortTable"><thead><tr><th>DEX</th><th>Age</th><th class="num">n</th><th class="num">Prevalence ≥ $1,000</th><th>95% CI</th></tr></thead><tbody></tbody></table>
-    <div id="cohortVerdicts"></div>
-  </section>
-
-  <section>
-    <h2>Liquidity survival (longitudinal — prospective)</h2>
-    <p class="hint">Source: GeckoTerminal (on-chain data) — local daily snapshot.</p>
-    <p class="hint">7/30-day liquidity survival can only be measured from snapshots recorded by this app itself — no free API returns reserve history. A token counts as surviving at age T when the snapshot in the [T, T+1) window shows the token still alive.</p>
-    <div id="survivalPanel" class="detail">Loading…</div>
-  </section>
-
-  <section>
-    <h2>Findings (insight generator)</h2>
-    <p class="hint">Source: GeckoTerminal (on-chain data) + CoinGecko (prices) — local daily snapshot.</p>
-    <p class="hint">Every finding lists its conclusion, supporting data, period, method, source, and limitations. Findings whose data is not available yet are shown as they are — never guessed.</p>
-    <div id="insights"></div>
-  </section>
-
-  <section>
-    <h2>New launches (&lt; 7 days)</h2>
-    <p class="hint">Source: GeckoTerminal (on-chain data) — local daily snapshot.</p>
-    <table id="newLaunches"><thead><tr><th>Pool</th><th>DEX</th><th class="num">Reserve</th><th class="num">Vol 24h</th><th class="num">Turnover</th><th>Graduation</th></tr></thead><tbody></tbody></table>
-  </section>
-
-  <section>
-    <h2>Token explorer</h2>
-    <p class="hint">Source: GeckoTerminal (on-chain data) — local daily snapshot.</p>
-    <p class="hint">Tokens are sorted by total reserve. Click a row to see the token detail (its pools, tier, turnover, trend).</p>
-    <div class="explorer">
-      <label>Sort by:
-        <select id="tokenSort">
-          <option value="reserve">Largest reserve</option>
-          <option value="volume">Largest 24h volume</option>
-          <option value="turnover">Largest turnover</option>
-          <option value="age">Oldest</option>
-        </select>
-      </label>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><defs><linearGradient id="sol-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3C5"/><stop offset=".55" stop-color="#3478F6"/><stop offset="1" stop-color="#7138F5"/></linearGradient></defs><path fill="url(#sol-g)" d="M4.6 4.5h13.2l-2.2 2.6H2.4zM4.6 10.7h13.2l-2.2 2.6H2.4zM4.6 16.9h13.2l-2.2 2.6H2.4z"/></svg></span>
+      <span class="brand-text"><span class="brand-name">Solana Launch<br>Survival</span><span class="brand-sub">Liquidity Intelligence</span></span>
     </div>
-    <table id="tokenTable"><thead><tr><th>Token</th><th>Launched (UTC)</th><th class="num">Age (days)</th><th class="num">Pool</th><th class="num">Reserve</th><th class="num">Vol 24h</th><th class="num">Turnover</th><th>Tier</th><th>Alive ≥ $1,000</th></tr></thead><tbody></tbody></table>
-    <div id="tokenDetail" class="detail"></div>
-  </section>
-
-  <section>
-    <h2>Pool explorer</h2>
-    <p class="hint">Source: GeckoTerminal (on-chain data, including /info).</p>
-    <p class="hint">Click a pool in any table, or paste a Solana pool address. Search finds coins listed on CoinGecko (GeckoTerminal has no working search endpoint).</p>
-    <div class="explorer">
-      <input id="poolAddr" type="text" placeholder="Pool address, e.g. 6Xhh3t7xgM21y1qF2cGDg4puunARpTAp6ezowiekE4uz" size="52">
-      <button id="loadPool">Load pool</button>
-      <input id="searchBox" type="text" placeholder="Search coins (CoinGecko)…" size="24">
-      <button id="searchBtn">Search</button>
+    <nav class="menu" id="mainNav">
+      <a href="#/overview" data-page="overview" class="menu-item active"><span class="mi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg></span><span class="mi-text"><span class="mi-title">Overview</span><span class="mi-sub">Market Snapshot</span></span></a>
+      <a href="#/analytics" data-page="analytics" class="menu-item"><span class="mi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 20V10h3v10H4zm6.5 0V4h3v16h-3zM17 20v-7h3v7h-3z"/></svg></span><span class="mi-text"><span class="mi-title">Analytics</span><span class="mi-sub">Charts &amp; Analysis</span></span></a>
+      <a href="#/tokens" data-page="tokens" class="menu-item"><span class="mi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 105.2 12.9l4.6 4.6 1.4-1.4-4.6-4.6A7.5 7.5 0 0010.5 3zm0 2a5.5 5.5 0 110 11 5.5 5.5 0 010-11z"/></svg></span><span class="mi-text"><span class="mi-title">Token Explorer</span><span class="mi-sub">Search Tokens</span></span></a>
+      <a href="#/pools" data-page="pools" class="menu-item"><span class="mi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2l8 4.5v9L12 20l-8-4.5v-9zm0 2.3L6 7.6v5.2l6 3.4 6-3.4V7.6zm-3.5 4.4l3.5-2 3.5 2-3.5 2z"/></svg></span><span class="mi-text"><span class="mi-title">Pool Explorer</span><span class="mi-sub">Explore Pools</span></span></a>
+      <a href="#/insights" data-page="insights" class="menu-item"><span class="mi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2l2.1 5.3L20 9l-4.2 3.9.9 5.8L12 15.7 7.3 18.7 8.2 12.9 4 9l5.9-1.7z"/></svg></span><span class="mi-text"><span class="mi-title">Insights &amp; Risk</span><span class="mi-sub">Key Findings</span></span></a>
+      <a href="#/methodology" data-page="methodology" class="menu-item"><span class="mi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 100 20 10 10 0 000-20zm-1 9h2v6h-2zm0-4h2v2.5h-2z"/></svg></span><span class="mi-text"><span class="mi-title">Methodology &amp; Data</span><span class="mi-sub">About Our Data</span></span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="built">
+        <span class="logo-sm" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="url(#sol-g)" d="M4.6 4.5h13.2l-2.2 2.6H2.4zM4.6 10.7h13.2l-2.2 2.6H2.4zM4.6 16.9h13.2l-2.2 2.6H2.4z"/></svg></span>
+        <div><div class="built-title">Built with</div><div class="built-sub">CoinGecko &amp; Solana</div><div class="built-tag">Smarter analysis.<br>Lower risk.</div></div>
+      </div>
+      <div class="last-upd">
+        <span class="dot" aria-hidden="true"></span>
+        <span><span class="lu-label">Last Updated</span><br><span id="lastUpdated">Loading…</span></span>
+        <button id="refreshBtn" class="icon-btn" type="button" title="Refresh live data (re-fetches prices, trending pools and the latest analysis)" aria-label="Refresh live data">&#8635;</button>
+      </div>
     </div>
-    <div id="searchResults"></div>
-    <div id="poolDetail" class="detail"></div>
-    <div class="charts">
-      <div><h3>Price — last 30 days (daily candles)</h3><canvas id="priceChart" height="120"></canvas></div>
-      <div><h3>Volume — last 30 days (USD)</h3><canvas id="volChart" height="120"></canvas></div>
-    </div>
-  </section>
+  </aside>
 
-  <section>
-    <h2>New &amp; trending pools (live data)</h2>
-    <p class="hint">Source: GeckoTerminal (on-chain data, live).</p>
-    <p class="hint">From <code>/api/overview</code> — a sample of the 60 newest pools + currently trending.</p>
-    <table id="launchpads"><thead><tr><th>DEX</th><th class="num">New pools</th><th class="num">Share</th></tr></thead><tbody></tbody></table>
-    <h3>New pools today</h3>
-    <table id="newpools"><thead><tr><th>Pool</th><th>DEX</th><th>Created (UTC)</th><th class="num">Liquidity (USD)</th><th class="num">Vol 24h (USD)</th><th>Graduation</th></tr></thead><tbody></tbody></table>
-    <h3>Trending</h3>
-    <table id="trending"><thead><tr><th>Pool</th><th>DEX</th><th class="num">Liquidity (USD)</th><th class="num">Vol 24h (USD)</th><th class="num">24h change</th></tr></thead><tbody></tbody></table>
-  </section>
+  <div class="main">
+    <header class="topbar">
+      <div class="search-wrap">
+        <span class="search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 105.2 12.9l4.6 4.6 1.4-1.4-4.6-4.6A7.5 7.5 0 0010.5 3zm0 2a5.5 5.5 0 110 11 5.5 5.5 0 010-11z"/></svg></span>
+        <input id="globalSearch" type="text" placeholder="Search tokens, pools, or addresses…" autocomplete="off" spellcheck="false">
+        <div id="searchDropdown" class="search-drop" hidden></div>
+      </div>
+      <div class="profile"><span class="avatar">GA</span><span class="profile-name">Gabe</span></div>
+    </header>
 
-  <section>
-    <h2>Data honesty &amp; methodology</h2>
-    <div id="dataQuality" class="detail">Loading…</div>
-    <ul>
-      <li><b>Historical liquidity is NOT available from any free API.</b> GeckoTerminal only returns the <i>current</i> reserve (snapshot) + OHLCV price/volume history. That is why this app records daily snapshots (<code>/api/snapshots</code>) — 7/30-day survival can only be measured from snapshots collected over time.</li>
-      <li><b>Prevalensi ≠ survival.</b> Age-band figures are today’s prevalence (cross-sectional). Longitudinal survival is measured prospectively from snapshots and labelled “not yet verified” until the age window is covered.</li>
-      <li><b>Activity survival ≠ liquidity survival.</b> Volume on day T (from OHLCV) proves trading happened, not that reserve is still there.</li>
-      <li>OHLCV only contains price + volume — no reserve. OHLCV row: <code>[timestamp, open, high, low, close, volume_usd]</code>.</li>
-      <li>The primary unit of analysis is the <b>TOKEN</b> (pools aggregated per base token mint). Pool = detail unit. Token launch = the earliest <code>pool_created_at</code> in the recorded data.</li>
-      <li>The “alive” rule: total reserve ≥ threshold <b>AND</b> ≥ 1 pool with 24h volume &gt; 0 <b>AND</b> 24h trades &gt; 0. Missing data is never counted as failed — it is recorded separately.</li>
-      <li>Rates are only reported when n ≥ 20 (Wilson 95% CI). Differences between groups only when the 95% CIs do not overlap.</li>
-      <li>Launchpad data (<code>launchpad_details</code>: graduation %, completed, migrated pool) only exists in pool-detail / <code>pools/multi</code> responses — not in list endpoints. Daily snapshots fill this in during re-observation.</li>
-      <li>Every figure states when it was taken; there is no mock data here.</li>
-    </ul>
-    <p class="attr">Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></p>
-    <p class="attr">On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a></p>
-    <p class="attr">Not affiliated with CoinGecko or Superteam. Built for the Long Tail Analytics hackathon (Superteam Earn × CoinGecko).</p>
-  </section>
-</main>
+    <main id="main">
+      <!-- ============ PAGE 1 — OVERVIEW ============ -->
+      <section class="page" id="page-overview">
+        <div class="banner">
+          <div class="banner-text">
+            <h1>Solana Launch Survival</h1>
+            <p class="tagline">Understand liquidity. Measure survival. Discover risk.</p>
+            <p class="banner-desc">Your all-in-one platform for Solana token analytics, powered by CoinGecko data and on-chain insights.</p>
+            <p class="banner-meta" id="bannerMeta">Loading…</p>
+          </div>
+          <div class="banner-art" aria-hidden="true">
+            <span class="banner-coin"><svg viewBox="0 0 24 24" width="86" height="86"><path fill="url(#sol-g)" d="M4.6 4.5h13.2l-2.2 2.6H2.4zM4.6 10.7h13.2l-2.2 2.6H2.4zM4.6 16.9h13.2l-2.2 2.6H2.4z"/></svg></span>
+            <svg class="banner-chart" viewBox="0 0 220 90" width="220" height="90"><polyline points="0,78 25,70 50,74 75,58 100,64 125,44 150,52 175,28 200,36 220,12" fill="none" stroke="#22D3C5" stroke-width="2.5"/><g fill="#7138F5"><rect x="8" y="62" width="10" height="26" rx="1"/><rect x="33" y="56" width="10" height="32" rx="1"/><rect x="58" y="60" width="10" height="28" rx="1"/><rect x="83" y="46" width="10" height="42" rx="1"/><rect x="108" y="50" width="10" height="38" rx="1"/><rect x="133" y="34" width="10" height="54" rx="1"/><rect x="158" y="40" width="10" height="48" rx="1"/><rect x="183" y="18" width="10" height="70" rx="1"/></g></svg>
+          </div>
+        </div>
+
+        <div class="cards" id="metricCards"></div>
+        <p class="hint" id="leadInsight">Loading analysis…</p>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <h2><span class="h-ico" aria-hidden="true">&#128202;</span> Market Overview</h2>
+              <div class="periods" id="periodBtns">
+                <button type="button" data-period="7D" disabled title="Needs at least 7 days of daily snapshots">7D</button>
+                <button type="button" data-period="30D" disabled title="Needs at least 30 days of daily snapshots">30D</button>
+                <button type="button" data-period="90D" disabled title="Needs at least 90 days of daily snapshots">90D</button>
+              </div>
+            </div>
+            <div class="totals" id="marketTotals"></div>
+            <div class="empty" id="marketChartEmpty">
+              <p class="empty-title">Historical chart — not enough data yet</p>
+              <p id="marketChartNote">Loading…</p>
+            </div>
+            <p class="hint">Total liquidity and 24h volume are the sums across the latest complete snapshot. A time series needs at least 2 complete daily snapshots — the first comparable trend appears after the next daily collection.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2><span class="h-ico" aria-hidden="true">&#9684;</span> Market by Launchpad</h2></div>
+            <div class="donut-wrap"><canvas id="launchpadDonut" height="190"></canvas></div>
+            <div id="launchpadLegend" class="legend"></div>
+            <p class="hint" id="launchpadNote">Loading…</p>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="panel">
+            <div class="panel-head"><h2><span class="h-ico" aria-hidden="true">&#128293;</span> Top Trending Tokens</h2><a class="link" href="#/pools">View All &rarr;</a></div>
+            <table id="trendingTable"><thead><tr><th>#</th><th>Token</th><th class="num">Price</th><th class="num">24h</th><th class="num">Volume</th></tr></thead><tbody></tbody></table>
+            <p class="hint">Live trending pools from GeckoTerminal (top 5 by trending rank). Click a row for pool detail.</p>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2><span class="h-ico" aria-hidden="true">&#128161;</span> Key Insights</h2><a class="link" href="#/insights">View All &rarr;</a></div>
+            <div id="keyInsights"></div>
+          </div>
+          <div class="panel cta">
+            <div class="cta-art" aria-hidden="true">&#128640;</div>
+            <h2>Explore Deeper Insights</h2>
+            <p>Discover trends, analyze risks, and find opportunities in the Solana ecosystem.</p>
+            <a class="btn-primary" href="#/analytics">Go to Analytics &rarr;</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE 2 — ANALYTICS ============ -->
+      <section class="page" id="page-analytics" hidden>
+        <h1 class="page-title">Analytics</h1>
+        <p class="page-sub">Deep analysis of liquidity, volume, cohorts and survival — same validated methodology (M1–M10, Wilson 95% CI). Figures that cannot be computed yet are shown as they are, never guessed.</p>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>Liquidity distribution (tokens)</h2></div>
+            <p class="hint">T0 &lt; $100 (negligible) · T1 $100–999 (very thin) · T2 $1,000–9,999 (low) · T3 $10,000–99,999 (medium) · T4 ≥ $100,000 (deep). Token reserve = sum of all its pools' reserves (a migrated bonding-curve pool is not double-counted). Null reserve = missing data (excluded, never counted as failed); reported 0 = failed.</p>
+            <div class="chart-box"><canvas id="tierChart" height="150"></canvas></div>
+            <table id="tierTable"><thead><tr><th>Tier</th><th class="num">Tokens</th><th class="num">Pools</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Current liquidity prevalence by token age</h2></div>
+            <p class="hint">Today's prevalence (cross-sectional): of tokens already aged ≥d days, what share <i>currently</i> has real liquidity (≥ $1,000) or is healthy (≥ $10,000). Older age groups are <i>different</i> tokens, not the same cohort followed over time. Rates are only reported when n ≥ 20.</p>
+            <div class="chart-box"><canvas id="decayChart" height="150"></canvas></div>
+            <table id="decayTable"><thead><tr><th>Token age</th><th class="num">n</th><th class="num">Real liquidity ≥ $1,000</th><th class="num">Healthy ≥ $10,000</th><th class="num">Median reserve</th></tr></thead><tbody></tbody></table>
+            <p class="hint" id="decayNote"></p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Trading volume</h2></div>
+          <p class="hint">Top tokens by 24h trading volume (snapshot). Turnover = volume h24 / reserve; dormant &lt; 0.05x, normal 0.05–1x, hot 1–5x, extreme ≥ 5x. Not computed when reserve &lt; $100.</p>
+          <table id="volumeTable"><thead><tr><th>Token</th><th class="num">Reserve</th><th class="num">Vol 24h</th><th class="num">Turnover</th><th>Tier</th></tr></thead><tbody></tbody></table>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Liquidity trends (M3 / M6)</h2></div>
+          <div id="trendsPanel" class="empty"><p class="empty-title">No trends yet</p><p id="trendsNote">Loading…</p></div>
+          <p class="hint">A trend needs the same pool in two comparable daily snapshots (reserve change ≥ ±20% and ≥ $500 within ≥ 24h). M6 decomposes the move into price vs liquidity flow.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>DEX / launchpad comparison (M10)</h2></div>
+            <p class="hint">Differences are only reported when the 95% confidence intervals (Wilson) do <b>not overlap</b>. n &lt; 20: the rate is not reported (raw counts only). Every token belongs to exactly one DEX group — the DEX of its earliest pool (the launch DEX); a migrated token stays in its origin group.</p>
+            <table id="cohortTable"><thead><tr><th>DEX</th><th>Age</th><th class="num">n</th><th class="num">Prevalence ≥ $1,000</th><th>95% CI</th></tr></thead><tbody></tbody></table>
+            <div id="cohortVerdicts"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Liquidity survival (longitudinal — prospective)</h2></div>
+            <p class="hint">7/30-day liquidity survival can only be measured from snapshots recorded by this app — no free API returns reserve history. A token counts as surviving at age T when the snapshot in the [T, T+1) window shows it still alive.</p>
+            <div id="survivalPanel">Loading…</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Cohort analysis (by launch date)</h2></div>
+          <p class="hint">Cohorts are grouped by launch date. Discovered cohorts (found via new-pools/trending before the first snapshot) have incomplete denominators — their figures are an <b>upper bound</b>. Prospective cohorts (from the first snapshot onward) are the ones survival is measured on.</p>
+          <table id="cohortListTable"><thead><tr><th>Launch date</th><th class="num">n</th><th>Kind</th><th>Completeness</th></tr></thead><tbody></tbody></table>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>New launch analysis</h2></div>
+          <p class="hint">Pools younger than 7 days in the latest snapshot.</p>
+          <table id="newLaunches"><thead><tr><th>Pool</th><th>DEX</th><th class="num">Reserve</th><th class="num">Vol 24h</th><th class="num">Turnover</th><th>Graduation</th></tr></thead><tbody></tbody></table>
+        </div>
+      </section>
+
+      <!-- ============ PAGE 3 — TOKEN EXPLORER ============ -->
+      <section class="page" id="page-tokens" hidden>
+        <h1 class="page-title">Token Explorer</h1>
+        <p class="page-sub">Tokens are aggregated from the snapshot (pools grouped by base token mint). Click a row to see the token detail — its pools, tier, turnover and trend.</p>
+        <div class="panel">
+          <div class="filters">
+            <input id="tokenSearch" type="text" placeholder="Filter by symbol, name or mint…" size="30">
+            <label>Tier
+              <select id="tokenTierFilter">
+                <option value="">All tiers</option><option value="T0">T0 — Negligible</option><option value="T1">T1 — Very thin</option><option value="T2">T2 — Low</option><option value="T3">T3 — Medium</option><option value="T4">T4 — Deep</option><option value="unknown">Unknown data</option>
+              </select>
+            </label>
+            <label>Alive ≥ $1,000
+              <select id="tokenAliveFilter">
+                <option value="">All</option><option value="yes">Yes</option><option value="no">No</option><option value="nodata">No data</option>
+              </select>
+            </label>
+            <label>Age
+              <select id="tokenAgeFilter">
+                <option value="">All ages</option><option value="0-7">0–7 days</option><option value="8-30">8–30 days</option><option value="31-90">31–90 days</option><option value="90+">&gt; 90 days</option>
+              </select>
+            </label>
+            <label>Sort by
+              <select id="tokenSort">
+                <option value="reserve">Largest reserve</option>
+                <option value="volume">Largest 24h volume</option>
+                <option value="turnover">Largest turnover</option>
+                <option value="age">Oldest</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint" id="tokenCount">Loading tokens…</p>
+          <table id="tokenTable"><thead><tr><th>Token</th><th>Launched (UTC)</th><th class="num">Age (days)</th><th class="num">Pools</th><th class="num">Reserve</th><th class="num">Vol 24h</th><th class="num">Turnover</th><th>Tier</th><th>Alive ≥ $1,000</th></tr></thead><tbody></tbody></table>
+          <div id="tokenDetail" class="detail"></div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE 4 — POOL EXPLORER ============ -->
+      <section class="page" id="page-pools" hidden>
+        <h1 class="page-title">Pool Explorer</h1>
+        <p class="page-sub">Liquidity pools. "Snapshot pools" lists every pool in the latest recorded snapshot; "Top / New" are live lists from GeckoTerminal. Click a pool for detail, 30-day price/volume charts and liquidity-depth indicators.</p>
+        <div class="panel">
+          <div class="tabs" id="poolTabs">
+            <button type="button" data-tab="snapshot" class="tab active">Snapshot pools</button>
+            <button type="button" data-tab="top" class="tab">Top (live)</button>
+            <button type="button" data-tab="new" class="tab">New (live)</button>
+          </div>
+          <div class="filters">
+            <input id="poolSearch" type="text" placeholder="Filter by pool name, token or address…" size="30">
+            <label>DEX
+              <select id="poolDexFilter"><option value="">All DEXes</option></select>
+            </label>
+            <span class="spacer"></span>
+            <input id="poolAddr" type="text" placeholder="Pool address…" size="44">
+            <button id="loadPool" type="button">Load pool</button>
+          </div>
+          <p class="hint" id="poolCount">Loading pools…</p>
+          <table id="poolTable"><thead><tr><th>Pool</th><th>DEX</th><th class="num">Reserve</th><th class="num">Vol 24h</th><th class="num">Tx 24h</th><th>Activity</th></tr></thead><tbody></tbody></table>
+          <div class="pager" id="poolPager"></div>
+          <div id="poolDetail" class="detail"></div>
+          <div class="charts">
+            <div><h3>Price — last 30 days (daily candles)</h3><canvas id="priceChart" height="120"></canvas></div>
+            <div><h3>Volume — last 30 days (USD)</h3><canvas id="volChart" height="120"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE 5 — INSIGHTS & RISK ============ -->
+      <section class="page" id="page-insights" hidden>
+        <h1 class="page-title">Insights &amp; Risk</h1>
+        <p class="page-sub">Risk indicators and findings from the analysis. Every indicator has a definition, real data behind it, and the reason a token or pool is in that category. These are observations — not investment recommendations and not a safety guarantee for any token.</p>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Liquidity Risk Overview</h2></div>
+          <div class="cards" id="riskCards"></div>
+          <p class="hint" id="riskNote">Loading…</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>Low Liquidity Watchlist</h2></div>
+            <p class="hint">Tokens in tier T0 (reserve &lt; $100, negligible) or T1 ($100–999, very thin), sorted by largest reserve first. "Alive" uses the validated rule: total reserve ≥ threshold AND ≥ 1 pool with 24h volume &gt; 0 AND 24h trades &gt; 0.</p>
+            <table id="lowLiqTable"><thead><tr><th>Token</th><th class="num">Reserve</th><th class="num">Vol 24h</th><th>Tier</th><th>Alive ≥ $1,000</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Dormant Pool Watchlist</h2></div>
+            <p class="hint">Dormant = turnover (volume h24 / reserve) &lt; 0.05. The OHLCV-based watch (I6) lists pools with 3+ consecutive zero-volume days. A dormant pool is not necessarily dead — it may simply have no recent trades.</p>
+            <div id="dormantWatch">Loading…</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>New Launch Monitoring</h2></div>
+            <p class="hint">Pools younger than 7 days. New launches are the highest-risk group: most have thin reserves and unproven activity.</p>
+            <div id="newLaunchWatch">Loading…</div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Liquidity Concentration</h2></div>
+            <p class="hint">How much of the total reserve sits in the largest tokens. High concentration means the market's liquidity depends on a few tokens.</p>
+            <div id="concentrationPanel">Loading…</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Risk Indicators — definitions</h2></div>
+          <dl class="def-list">
+            <div><dt>Real liquidity (τ₁ = $1,000)</dt><dd>A token has real liquidity when its total reserve ≥ $1,000 AND at least one pool has 24h volume &gt; 0 AND 24h trades &gt; 0. Below that, trading a meaningful size moves the price hard (a $100 trade against a $1,000 reserve costs ~17% in slippage).</dd></div>
+            <div><dt>Healthy liquidity (τ₂ = $10,000)</dt><dd>Total reserve ≥ $10,000 with the same activity conditions. A $100 trade against a $10,000 reserve costs ~2% in slippage.</dd></div>
+            <div><dt>Dormant (turnover &lt; 0.05)</dt><dd>24h volume is less than 5% of reserve — almost no trading relative to the money sitting in the pool.</dd></div>
+            <div><dt>Volume spike / collapse (M8)</dt><dd>Today's volume vs the median of the last 7 daily volumes (needs ≥ 4 days): spike &gt; 3× baseline and ≥ $1,000; collapse &lt; 0.1× baseline, only when the baseline itself is ≥ $1,000.</dd></div>
+            <div><dt>Activity survival (I4)</dt><dd>Volume on day T &gt; 0 proves trading happened — it does NOT prove reserve is still there. Activity survival is not liquidity survival.</dd></div>
+            <div><dt>Unknown data</dt><dd>Null reserve = missing data. It is excluded from denominators and counted separately — never treated as failed.</dd></div>
+          </dl>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Key Findings (insight generator)</h2></div>
+          <p class="hint">Every finding lists its conclusion, supporting data, period, method, source, and limitations. Findings whose data is not available yet are shown as they are — never guessed.</p>
+          <div id="allInsights">Loading…</div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE 6 — METHODOLOGY & DATA ============ -->
+      <section class="page" id="page-methodology" hidden>
+        <h1 class="page-title">Methodology &amp; Data</h1>
+        <p class="page-sub">How this app works, what it measures, and what it cannot measure. The documentation matches the implementation in <code>server.mjs</code> and <code>lib/</code>.</p>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Data sources</h2></div>
+          <dl class="def-list">
+            <div><dt>CoinGecko (market data)</dt><dd>SOL and BTC prices, 24h change and market cap (<code>GET /simple/price</code>), SOL market data (<code>GET /coins/solana</code>), and coin search (<code>GET /search</code>). Free Demo key (10,000 credits/month, self-capped at 25 calls/min); without a key the app still runs keyless at 10/min. The key is never committed and never logged. Used for market context and discovery — never for pool-level liquidity, which CoinGecko does not provide.</dd></div>
+            <div><dt>GeckoTerminal (on-chain Solana data)</dt><dd>All pool and token data comes from GeckoTerminal's public API (<code>api.geckoterminal.com/api/v2/networks/solana/…</code>), which indexes Solana DEXes: <code>new_pools</code> (daily launch cohort), <code>dexes</code> (DEX registry), <code>trending_pools</code>, <code>pools</code> (top, sorted), <code>dexes/{dex}/pools</code>, <code>pools/{address}</code>, <code>pools/multi</code> (re-observation, ≤ 30/call), <code>tokens/{address}</code>, <code>tokens/{address}/pools</code>, <code>pools/{address}/info</code> (categories, score, holders, honeypot flag, developer), <code>pools/{address}/ohlcv/day</code> (price + volume history only — no reserve). Keyless, self-capped at 20 calls/min; 429s are retried with backoff.</dd></div>
+            <div><dt>Solana / on-chain</dt><dd>The app never sends a transaction, never connects a wallet, never signs anything. It only reads public DEX data through GeckoTerminal. The primary unit of analysis is the <b>token</b> (pools aggregated by base token mint); the pool is the detail unit. A token's launch time is its earliest <code>pool_created_at</code> in the recorded data.</dd></div>
+          </dl>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Snapshot collection</h2></div>
+          <p>There is no free API for historical liquidity. GeckoTerminal returns only the <i>current</i> reserve plus OHLCV price/volume history. So this app records <b>dated snapshots</b> (<code>data/snapshots/YYYY-MM-DD.json</code>): every pool-list fetch writes one, and the daily collector (<code>scripts/collect-snapshot.mjs</code>, run by the <code>long-tail-snapshot-daily</code> cron at ~12:00 WIB) fetches new pools (3 pages), trending pools, and re-observes every pool from earlier snapshots via <code>pools/multi</code>. Snapshots are merged by pool address (earliest <code>first_seen_at</code> kept, latest values updated) and are gitignored — a fresh clone has no snapshot until <code>npm run collect</code> is run first.</p>
+          <p class="hint" id="methodSnapshots">Loading snapshot inventory…</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Definitions</h2></div>
+          <dl class="def-list">
+            <div><dt>Real liquidity — τ₁ = $1,000</dt><dd>Total reserve ≥ $1,000 AND ≥ 1 pool with 24h volume &gt; 0 AND 24h trades &gt; 0.</dd></div>
+            <div><dt>Healthy liquidity — τ₂ = $10,000</dt><dd>Same rule with a $10,000 threshold.</dd></div>
+            <div><dt>Liquidity tiers (M1)</dt><dd>T0 &lt; $100 (negligible) · T1 $100–999 (very thin) · T2 $1,000–9,999 (low) · T3 $10,000–99,999 (medium) · T4 ≥ $100,000 (deep). Token reserve = sum of its pools' reserves; a migrated bonding-curve pool is not double-counted.</dd></div>
+            <div><dt>Dormant (M7)</dt><dd>Turnover (24h volume / reserve) &lt; 0.05. Not computed when reserve &lt; $100.</dd></div>
+            <div><dt>Prevalence vs survival</dt><dd><b>Current liquidity prevalence</b> is cross-sectional: of tokens already aged ≥d days, what share <i>currently</i> has real liquidity. It is not a survival rate over time. <b>Liquidity survival</b> is longitudinal and prospective-only: a token counts as surviving at age T when the snapshot in the [T, T+1) window shows it still alive. 7-day survival is first measurable 12 Dec 2026; 30-day survival first 4 Jan 2027. Until then both are labelled "not yet verified", not shown as numbers.</dd></div>
+            <div><dt>Cohort analysis (M10)</dt><dd>Tokens are grouped by launch DEX (the DEX of their earliest pool) × age band. Two rates differ only when their Wilson 95% confidence intervals do not overlap. Rates are not reported when n &lt; 20.</dd></div>
+            <div><dt>Volume baseline (M8)</dt><dd>Today's volume vs the median of the last 7 daily volumes (needs ≥ 4 days): spike &gt; 3× baseline and ≥ $1,000; collapse &lt; 0.1× baseline, only when the baseline itself is ≥ $1,000. Inactivity streak (M8b) counts consecutive trailing zero-volume days.</dd></div>
+            <div><dt>Null / invalid data</dt><dd>Null reserve = missing data: excluded from denominators, counted separately, never treated as failed. A reported reserve of 0 (or negative) is a known value — it fails the tier test (T0) and counts as failed. Pools that disappear from a later snapshot are "unresolved", not dead, until they fail twice ≥ 24h apart.</dd></div>
+            <div><dt>Launchpads</dt><dd>A pool's launchpad is its DEX — but only for the 19 verified launchpad DEXes (checked against <code>GET /dexes</code> live 6 Dec 2026). Any other DEX (raydium, orca, pumpswap, …) is a trading venue, not a launchpad. <code>launchpad_details</code> (graduation %, completed, migrated destination pool) only exist in pool-detail / <code>pools/multi</code> responses, not list endpoints.</dd></div>
+            <div><dt>Statistics</dt><dd>Rates use the Wilson 95% confidence interval. A rate is not reported when n &lt; 20; 20 ≤ n &lt; 30 is flagged "low confidence". Discovered cohorts (found via new-pools/trending before the first snapshot) have incomplete denominators — their figures are an upper bound.</dd></div>
+          </dl>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Limitations — read before quoting any number</h2></div>
+          <ul class="lim-list">
+            <li><b>Historical liquidity is NOT available from any free API.</b> 7/30-day survival can only be measured from this app's own snapshots.</li>
+            <li><b>Prevalence ≠ survival.</b> Age-band figures are today's prevalence among <i>different</i> tokens, not one cohort followed over time.</li>
+            <li><b>Discovered cohorts are partial.</b> Tokens launched before the first snapshot (5 Dec 2026) were found via new-pools/trending — their denominators are incomplete, so their figures are an upper bound.</li>
+            <li><b>OHLCV has no reserve.</b> Volume spikes/collapses describe trading activity, not liquidity. Activity survival (I4) is not liquidity survival.</li>
+            <li><b>Missing data is never "failed".</b> Pools/tokens without usable data are excluded from denominators and counted separately.</li>
+            <li><b>Every price/figure carries its source and fetch time.</b> Nothing here is mock data.</li>
+          </ul>
+          <p class="hint" id="methodLastFetch">Loading…</p>
+          <p class="attr">Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></p>
+          <p class="attr">On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a></p>
+          <p class="attr">Not affiliated with CoinGecko or Superteam. Built for the Long Tail Analytics hackathon (Superteam Earn × CoinGecko), submission deadline <b>15 Dec 2026 23:59 UTC</b>.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
 <script src="/app.js"></script>
 </body>
 </html>
