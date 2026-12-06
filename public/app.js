@@ -130,7 +130,6 @@ async function loadCore() {
     $('leadInsight').textContent = 'Failed to load analysis: ' + a.error;
   }
   renderLastUpdated();
-  renderHeaderStatus();
   renderOverview();
   renderAnalytics();
 }
@@ -224,31 +223,6 @@ function aggregateSnapshotTokens() {
   return out;
 }
 
-// ---------- header: live status (LOCAL DASHBOARD) ----------
-// Shows only real values from /api/health: latest snapshot date + pool
-// count and the CoinGecko key state. The dot is green only once the health
-// fetch has succeeded; amber while loading/unavailable. Never fabricated.
-function renderHeaderStatus() {
-  const el = $('hdrStatus');
-  const dot = $('hdrDot');
-  const h = state.health;
-  if (!h) {
-    el.textContent = 'Status unavailable';
-    dot.className = 'hdr-dot hdr-dot-warn';
-    return;
-  }
-  const snaps = h.snapshots || [];
-  const key = h.limits?.coingecko_key || 'keyless';
-  const keyShort = key === 'configured (demo key)' ? 'Demo key' : 'Keyless';
-  if (!snaps.length) {
-    el.textContent = `No snapshot yet · ${keyShort}`;
-  } else {
-    const latest = snaps.slice().sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
-    el.textContent = `Snapshot ${latest.date} · ${fmtInt(latest.pools)} pools · ${keyShort}`;
-  }
-  dot.className = 'hdr-dot hdr-dot-ok';
-}
-
 // ---------- sidebar: last updated + refresh ----------
 function renderLastUpdated() {
   const snaps = state.health?.snapshots || state.overview?.snapshots || [];
@@ -269,7 +243,6 @@ async function refreshAll() {
   if (o.ok) state.overview = o.data;
   if (h.ok) state.health = h.data;
   renderLastUpdated();
-  renderHeaderStatus();
   renderOverview();
   renderAnalytics();
   renderTokens();
